@@ -3,7 +3,10 @@
   "package": "dev.scqffold.mcperf.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "ReloadableResourceManagerMixin",
+    "SpriteLoaderMixin",
+    "StitcherRegionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

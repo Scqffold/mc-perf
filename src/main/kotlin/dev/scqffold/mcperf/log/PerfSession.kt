@@ -47,7 +47,7 @@ class PerfSession(
     init {
         Files.createDirectories(directory)
         writer = Files.newBufferedWriter(file, StandardOpenOption.CREATE_NEW)
-        writeRow(writer, buildList {
+        Csv.writeRow(writer, buildList {
             addAll(listOf("seconds"))
             addAll(if (this@PerfSession.logFps) FPS_COLUMNS else emptyList())
             addAll(if (this@PerfSession.logMemory) MEMORY_COLUMNS else emptyList())
@@ -98,7 +98,7 @@ class PerfSession(
             )
             lastMemory = sample
         }
-        writeRow(writer, row)
+        Csv.writeRow(writer, row)
         writer.flush()
     }
 
@@ -142,16 +142,12 @@ class PerfSession(
             row += List(MEMORY_SUMMARY_COLUMNS.size) { "" }
         }
 
-        val summary = directory.resolve("summary.csv")
-        val isNew = Files.notExists(summary)
-        Files.newBufferedWriter(summary, StandardOpenOption.CREATE, StandardOpenOption.APPEND).use {
-            if (isNew) writeRow(it, buildList {
-                addAll(SETUP_COLUMNS)
-                addAll(FPS_SUMMARY_COLUMNS)
-                addAll(MEMORY_SUMMARY_COLUMNS)
-            })
-            writeRow(it, row)
+        val columns = buildList {
+            addAll(SETUP_COLUMNS)
+            addAll(FPS_SUMMARY_COLUMNS)
+            addAll(MEMORY_SUMMARY_COLUMNS)
         }
+        Csv.append(directory.resolve("summary.csv"), columns, row)
         return lines
     }
 
@@ -161,11 +157,6 @@ class PerfSession(
         } catch (_: IOException) {
             // The error that ended the run is already being reported.
         }
-    }
-
-    private fun writeRow(target: BufferedWriter, values: List<String>) {
-        target.write(values.joinToString(","))
-        target.newLine()
     }
 
     private fun decimal(value: Double): String = String.format(Locale.ROOT, "%.1f", value)

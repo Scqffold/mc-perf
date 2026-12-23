@@ -15,18 +15,23 @@ import java.io.IOException
 /**
  * - `/mcperf log start <label> [seconds]` and `/mcperf log stop`
  * - `/mcperf log fps <true|false>` and `/mcperf log memory <true|false>`
+ * - `/mcperf log reloads <true|false>`
+ * - `/mcperf stitching <true|false>`
  */
 object McPerfCommand {
     fun register() {
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             dispatcher.register(
-                ClientCommands.literal(McPerf.MOD_ID).then(
-                    ClientCommands.literal("log")
-                        .then(startCommand())
-                        .then(ClientCommands.literal("stop").executes(::stop))
-                        .then(option("fps", "FPS logging") { McPerfConfig.logFps = it })
-                        .then(option("memory", "Memory logging") { McPerfConfig.logMemory = it }),
-                ),
+                ClientCommands.literal(McPerf.MOD_ID)
+                    .then(
+                        ClientCommands.literal("log")
+                            .then(startCommand())
+                            .then(ClientCommands.literal("stop").executes(::stop))
+                            .then(option("fps", "FPS logging", "run") { McPerfConfig.logFps = it })
+                            .then(option("memory", "Memory logging", "run") { McPerfConfig.logMemory = it })
+                            .then(option("reloads", "Resource reload logging", "reload") { McPerfConfig.logReloads = it }),
+                    )
+                    .then(option("stitching", "Fast texture stitching", "reload") { McPerfConfig.fastStitching = it }),
             )
         }
     }
@@ -76,6 +81,7 @@ object McPerfCommand {
     private fun option(
         name: String,
         label: String,
+        appliesTo: String,
         apply: (Boolean) -> Unit,
     ): LiteralArgumentBuilder<FabricClientCommandSource> =
         ClientCommands.literal(name).then(
@@ -83,7 +89,7 @@ object McPerfCommand {
                 val enabled = BoolArgumentType.getBool(context, "enabled")
                 apply(enabled)
                 McPerfConfig.save()
-                context.source.sendFeedback(Component.literal("$label: ${if (enabled) "ON" else "OFF"} (applies to the next run)"))
+                context.source.sendFeedback(Component.literal("$label: ${if (enabled) "ON" else "OFF"} (applies to the next $appliesTo)"))
                 1
             },
         )

@@ -10,11 +10,21 @@ import java.util.Properties
 object McPerfConfig {
     private const val LOG_FPS = "logFps"
     private const val LOG_MEMORY = "logMemory"
+    private const val LOG_RELOADS = "logReloads"
+    private const val FAST_STITCHING = "fastStitching"
 
     private val path: Path = FabricLoader.getInstance().configDir.resolve("${McPerf.MOD_ID}.properties")
 
     var logFps: Boolean = true
     var logMemory: Boolean = true
+
+    @Volatile
+    var logReloads: Boolean = true
+
+    /** Skip full areas when placing textures in an atlas. Read by resource loading threads. */
+    @JvmField
+    @Volatile
+    var fastStitching: Boolean = true
 
     fun load() {
         if (!Files.exists(path)) return
@@ -22,6 +32,8 @@ object McPerfConfig {
             val properties = Files.newBufferedReader(path).use { reader -> Properties().apply { load(reader) } }
             logFps = properties.flag(LOG_FPS)
             logMemory = properties.flag(LOG_MEMORY)
+            logReloads = properties.flag(LOG_RELOADS)
+            fastStitching = properties.flag(FAST_STITCHING)
         } catch (e: IOException) {
             McPerf.LOGGER.warn("Could not read {}", path, e)
         } catch (e: IllegalArgumentException) {
@@ -33,6 +45,8 @@ object McPerfConfig {
         val properties = Properties().apply {
             setProperty(LOG_FPS, logFps.toString())
             setProperty(LOG_MEMORY, logMemory.toString())
+            setProperty(LOG_RELOADS, logReloads.toString())
+            setProperty(FAST_STITCHING, fastStitching.toString())
         }
         try {
             Files.createDirectories(path.parent)
