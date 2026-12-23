@@ -7,6 +7,7 @@ data class Spike(
     val baselineNanos: Long,
     /** Garbage collection pause time during the frame, at the JVM's millisecond resolution. */
     val gcMillis: Long,
+    val phaseNanos: Map<Phase, Long>,
 )
 
 data class FrameSummary(
@@ -16,6 +17,8 @@ data class FrameSummary(
     val worstNanos: Long,
     val spikes: Int,
     val spikesWithGc: Int,
+    /** Time spent in each phase, added up over all spikes. */
+    val spikePhaseNanos: Map<Phase, Long>,
 )
 
 /**
@@ -39,6 +42,10 @@ class FrameRecorder(
     private var lastStart = 0L
     private var lastGcMillis = 0L
 
+    private val phaseNanos = LongArray(Phase.entries.size)
+    private var phase = Phase.OTHER
+    private var phaseStart = 0L
+
     // The baseline is the median of a short window, so it follows gradual changes in frame rate.
     private val window = LongArray(BASELINE_WINDOW)
     private var windowFrames = 0
@@ -47,6 +54,7 @@ class FrameRecorder(
     private val spikes = ArrayDeque<Spike>()
     private var totalSpikes = 0
     private var totalSpikesWithGc = 0
+    private val totalSpikePhaseNanos = LongArray(Phase.entries.size)
 
     /** Ends the current frame and starts the next. Returns the ended frame's spike, if it was one. */
     fun onFrameStart(nowNanos: Long): Spike? {
@@ -54,25 +62,40 @@ class FrameRecorder(
         val duration = nowNanos - lastStart
         val frameGcMillis = gcMillis - lastGcMillis
         val wasRunning = running
+        enterPhase(Phase.OTHER, nowNanos)
 
         running = true
         lastStart = nowNanos
         lastGcMillis = gcMillis
-        if (!wasRunning) return null
+        if (!wasRunning) {
+            phaseNanos.fill(0)
+            return null
+        }
 
         durations[next] = duration
         next = (next + 1) % capacity
         if (size < capacity) size++
 
-        val spike = if (isSpike(duration)) Spike(nowNanos, duration, baseline, frameGcMillis) else null
+        val spike = if (isSpike(duration)) Spike(nowNanos, duration, baseline, frameGcMillis, byPhase(phaseNanos)) else null
         updateBaseline(duration)
         if (spike != null) {
             totalSpikes++
             if (spike.gcMillis > 0) totalSpikesWithGc++
+            for (i in phaseNanos.indices) totalSpikePhaseNanos[i] += phaseNanos[i]
             if (spikes.size == maxSpikes) spikes.removeFirst()
             spikes.addLast(spike)
         }
+        phaseNanos.fill(0)
         return spike
+    }
+
+    /** Counts time from now on towards [next], and returns the phase that was active until now. */
+    fun enterPhase(next: Phase, nowNanos: Long): Phase {
+        val previous = phase
+        phaseNanos[previous.ordinal] += nowNanos - phaseStart
+        phase = next
+        phaseStart = nowNanos
+        return previous
     }
 
     /** Drops the current frame and relearns the baseline. Call while frames are not worth measuring. */
@@ -89,6 +112,7 @@ class FrameRecorder(
         spikes.clear()
         totalSpikes = 0
         totalSpikesWithGc = 0
+        totalSpikePhaseNanos.fill(0)
     }
 
     /** Newest first. */
@@ -105,8 +129,11 @@ class FrameRecorder(
             worstNanos = sorted.last(),
             spikes = totalSpikes,
             spikesWithGc = totalSpikesWithGc,
+            spikePhaseNanos = byPhase(totalSpikePhaseNanos),
         )
     }
+
+    private fun byPhase(nanos: LongArray): Map<Phase, Long> = Phase.entries.associateWith { nanos[it.ordinal] }
 
     private fun isSpike(duration: Long): Boolean =
         baseline > 0 && duration >= baseline * SPIKE_RATIO && duration - baseline >= SPIKE_MIN_EXCESS_NANOS

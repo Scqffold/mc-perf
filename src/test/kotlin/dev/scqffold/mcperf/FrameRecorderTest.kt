@@ -99,16 +99,37 @@ class FrameRecorderTest {
     }
 
     @Test
+    fun `splits a spike into phases that add up to the whole frame`() {
+        warmUp()
+        val start = now
+        recorder.enterPhase(Phase.PREPARE, start + 1_000_000)
+        val outer = recorder.enterPhase(Phase.CHUNKS, start + 3_000_000)
+        recorder.enterPhase(outer, start + 33_000_000)
+        recorder.enterPhase(Phase.RENDER, start + 36_000_000)
+        val spike = assertNotNull(frame(40))
+        val expected = mapOf(Phase.OTHER to 1L, Phase.PREPARE to 5L, Phase.CHUNKS to 30L, Phase.RENDER to 4L)
+        assertEquals(expected, spike.phaseNanos.filterValues { it > 0 }.mapValues { it.value / 1_000_000 })
+        assertEquals(spike.durationNanos, spike.phaseNanos.values.sum())
+        assertEquals(spike.phaseNanos, assertNotNull(recorder.summary()).spikePhaseNanos)
+
+        // Nothing carries over into the next frame.
+        assertEquals(50_000_000, assertNotNull(frame(50)).phaseNanos[Phase.OTHER])
+    }
+
+    @Test
     fun `report describes spikes`() {
         warmUp()
         gcMillis += 22
+        recorder.enterPhase(Phase.CHUNKS, now + 14_000_000)
+        recorder.enterPhase(Phase.FPS_LIMIT, now + 70_000_000)
         frame(74)
         assertEquals(
             listOf(
                 "MC Perf: last 101 frames",
                 "Median 10.0 ms, 99% under 10.0 ms, worst 74.0 ms",
                 "Spikes since reset: 1 (1 with GC)",
-                "  3s ago: 74.0 ms (usually 10.0 ms, GC paused 22 ms)",
+                "Time in spikes: chunks 80%, other 20%",
+                "  3s ago: 74.0 ms (usually 10.0 ms, GC paused 22 ms): chunks 56.0, other 14.0, FPS limit 4.0",
             ),
             McPerfCommand.report(recorder, now + 3_000_000_000),
         )

@@ -36,4 +36,8 @@ object McPerf : ClientModInitializer {
             LOGGER.info("Frame spike: {}", McPerfCommand.describe(it))
         }
     }
+
+    /** Counts time from now on towards [phase], and returns the phase that was active until now. */
+    @JvmStatic
+    fun enterPhase(phase: Phase): Phase = recorder.enterPhase(phase, System.nanoTime())
 }
