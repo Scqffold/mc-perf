@@ -19,6 +19,15 @@ A Fabric mod for Minecraft 26.3, client only.
 
 On Windows, use `gradlew.bat` instead of `./gradlew`.
 
+## Usage
+
+MC Perf records frame times while you play and logs any frame that takes much longer than usual.
+
+- `/mcperf` shows recent frame times and the latest spikes, including garbage collection pauses.
+- `/mcperf reset` clears the recording.
+
+Recording stops while the game is paused, minimized or throttled for inactivity.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

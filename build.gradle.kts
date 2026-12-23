@@ -18,6 +18,8 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:$loaderVersion")
     implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
     implementation("net.fabricmc:fabric-language-kotlin:$fabricKotlinVersion")
+
+    testImplementation(kotlin("test"))
 }
 
 java {
@@ -34,6 +36,10 @@ kotlin {
 
 tasks.withType<JavaCompile>().configureEach {
     options.release = 25
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.processResources {

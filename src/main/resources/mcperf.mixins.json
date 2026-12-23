@@ -2,7 +2,9 @@
   "required": true,
   "package": "dev.scqffold.mcperf.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": [],
+  "client": [
+    "MinecraftMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },
