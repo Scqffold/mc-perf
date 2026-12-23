@@ -21,7 +21,8 @@ import java.util.Locale
  * - `/mcperf log start <label> [seconds]` and `/mcperf log stop`
  * - `/mcperf log fps <true|false>` and `/mcperf log memory <true|false>`
  * - `/mcperf log reloads <true|false>`
- * - `/mcperf stitching <true|false>`, `/mcperf mipmaps <true|false>` and `/mcperf skipfade <true|false>`
+ * - `/mcperf stitching <true|false>`, `/mcperf mipmaps <true|false>`, `/mcperf fonts <true|false>`
+ *   and `/mcperf skipfade <true|false>`
  */
 object McPerfCommand {
     private const val SPIKES_SHOWN = 5
@@ -46,17 +47,19 @@ object McPerfCommand {
                     )
                     .then(option("stitching", "Fast texture stitching", "reload") { McPerfConfig.fastStitching = it })
                     .then(option("mipmaps", "Parallel mipmaps", "reload") { McPerfConfig.parallelMipmaps = it })
+                    .then(option("fonts", "Background font setup", "reload") { McPerfConfig.backgroundFonts = it })
                     .then(option("skipfade", "Skipping the loading fade", "reload") { McPerfConfig.skipLoadingFade = it }),
             )
         }
     }
 
     private fun showReport(context: CommandContext<FabricClientCommandSource>, recorder: FrameRecorder): Int {
-        if (!McPerfConfig.frameRecorder) {
-            context.source.sendFeedback(Component.literal("MC Perf: the recorder is off. Turn it on with /mcperf recorder true"))
-            return 1
+        val lines = if (McPerfConfig.frameRecorder) {
+            report(recorder, System.nanoTime())
+        } else {
+            listOf("MC Perf: the recorder is off. Turn it on with /mcperf recorder true")
         }
-        report(recorder, System.nanoTime()).forEach { context.source.sendFeedback(Component.literal(it)) }
+        lines.forEach { context.source.sendFeedback(Component.literal(it)) }
         return 1
     }
 

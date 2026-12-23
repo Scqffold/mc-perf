@@ -3,14 +3,20 @@
   "package": "dev.scqffold.mcperf.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "FontManagerMixin",
+    "FontSetAccessor",
+    "FontSetMixin",
     "LoadingOverlayMixin",
     "MinecraftMixin",
+    "NativeImageMixin",
     "ReloadableResourceManagerMixin",
+    "ReloadableTextureMixin",
     "SodiumChunkStepsMixin",
     "SodiumNativeBufferMixin",
     "SodiumWorldRendererMixin",
     "SpriteLoaderMixin",
     "StitcherRegionMixin",
+    "TextureAtlasMixin",
     "TitleScreenMixin"
   ],
   "injectors": {

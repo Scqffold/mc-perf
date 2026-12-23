@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.scqffold.mcperf.McPerfConfig;
 import dev.scqffold.mcperf.log.ReloadLogger;
+import dev.scqffold.mcperf.log.ReloadTimers;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
@@ -28,6 +29,7 @@ abstract class SpriteLoaderMixin {
 		long start = System.nanoTime();
 		original.call(stitcher);
 		ReloadLogger.recordStitch(this.location, sprites.size(), System.nanoTime() - start);
+		ReloadTimers.record(ReloadTimers.Stage.STITCH, start);
 	}
 
 	/**
@@ -40,10 +42,11 @@ abstract class SpriteLoaderMixin {
 			at = @At(value = "INVOKE", target = "Ljava/util/Collection;forEach(Ljava/util/function/Consumer;)V"))
 	private static <T> void mcperf$generateMipmaps(Collection<T> sprites, Consumer<T> generate, Operation<Void> original) {
 		long start = System.nanoTime();
+		Consumer<T> timed = ReloadTimers.timed(ReloadTimers.Stage.MIPMAPS, generate);
 		if (McPerfConfig.parallelMipmaps) {
-			sprites.parallelStream().forEach(generate);
+			sprites.parallelStream().forEach(timed);
 		} else {
-			original.call(sprites, generate);
+			original.call(sprites, timed);
 		}
 		ReloadLogger.recordMipmaps(System.nanoTime() - start);
 	}

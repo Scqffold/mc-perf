@@ -3,6 +3,7 @@ package dev.scqffold.mcperf.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.scqffold.mcperf.log.ReloadLogger;
+import dev.scqffold.mcperf.log.ReloadTimers;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -20,8 +21,10 @@ abstract class ReloadableResourceManagerMixin {
 			Operation<ReloadInstance> original) {
 		long start = System.nanoTime();
 		ReloadLogger.beginReload();
+		ReloadTimers.begin(start);
 		ReloadInstance reload = original.call(backgroundExecutor, mainThreadExecutor, initialTask, packs);
 		ReloadLogger.logWhenDone(reload, packs, start);
+		ReloadTimers.logWhenDone(reload);
 		return reload;
 	}
 }

@@ -6,7 +6,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
 
-/** Settings stored in `config/mcperf.properties`. */
+/**
+ * Settings stored in `config/mcperf.properties`.
+ *
+ * `-Dmcperf.fastStitching=false`, `-Dmcperf.parallelMipmaps=false`, `-Dmcperf.backgroundFonts=false` and
+ * `-Dmcperf.skipLoadingFade=false` start the game with that optimization off, without changing the stored setting. Commands can still turn it on.
+ */
 object McPerfConfig {
     private const val LOG_FPS = "logFps"
     private const val LOG_MEMORY = "logMemory"
@@ -16,7 +21,13 @@ object McPerfConfig {
     private const val LOG_RELOADS = "logReloads"
     private const val FAST_STITCHING = "fastStitching"
     private const val PARALLEL_MIPMAPS = "parallelMipmaps"
+    private const val BACKGROUND_FONTS = "backgroundFonts"
     private const val SKIP_LOADING_FADE = "skipLoadingFade"
+
+    private val SYSTEM_PROPERTIES = listOf(FAST_STITCHING, PARALLEL_MIPMAPS, BACKGROUND_FONTS, SKIP_LOADING_FADE)
+
+    /** Settings that a system property turned off, but that are on in the file. */
+    private var onInFile: Set<String> = emptySet()
 
     private val path: Path = FabricLoader.getInstance().configDir.resolve("${McPerf.MOD_ID}.properties")
 
@@ -47,11 +58,21 @@ object McPerfConfig {
     @Volatile
     var parallelMipmaps: Boolean = true
 
+    /** Sort the glyphs of a font while it loads instead of on the render thread. Read by resource loading threads. */
+    @JvmField
+    @Volatile
+    var backgroundFonts: Boolean = true
+
     /** Show the game as soon as loading is done, without the loading and title screen fades. */
     @JvmField
     var skipLoadingFade: Boolean = true
 
     fun load() {
+        readFile()
+        applySystemProperties()
+    }
+
+    private fun readFile() {
         if (!Files.exists(path)) return
         try {
             val properties = Files.newBufferedReader(path).use { reader -> Properties().apply { load(reader) } }
@@ -63,12 +84,29 @@ object McPerfConfig {
             logReloads = properties.flag(LOG_RELOADS)
             fastStitching = properties.flag(FAST_STITCHING)
             parallelMipmaps = properties.flag(PARALLEL_MIPMAPS)
+            backgroundFonts = properties.flag(BACKGROUND_FONTS)
             skipLoadingFade = properties.flag(SKIP_LOADING_FADE)
         } catch (e: IOException) {
             McPerf.LOGGER.warn("Could not read {}", path, e)
         } catch (e: IllegalArgumentException) {
             McPerf.LOGGER.warn("Could not parse {}", path, e)
         }
+    }
+
+    private fun applySystemProperties() {
+        val off = SYSTEM_PROPERTIES.filter { System.getProperty("${McPerf.MOD_ID}.$it") == "false" }
+        onInFile = off.filterTo(mutableSetOf()) {
+            when (it) {
+                FAST_STITCHING -> fastStitching
+                PARALLEL_MIPMAPS -> parallelMipmaps
+                BACKGROUND_FONTS -> backgroundFonts
+                else -> skipLoadingFade
+            }
+        }
+        if (FAST_STITCHING in off) fastStitching = false
+        if (PARALLEL_MIPMAPS in off) parallelMipmaps = false
+        if (BACKGROUND_FONTS in off) backgroundFonts = false
+        if (SKIP_LOADING_FADE in off) skipLoadingFade = false
     }
 
     fun save() {
@@ -79,9 +117,10 @@ object McPerfConfig {
             setProperty(SMOOTH_CLEANUP, smoothCleanup.toString())
             setProperty(LARGE_BUFFER_MAP, largeBufferMap.toString())
             setProperty(LOG_RELOADS, logReloads.toString())
-            setProperty(FAST_STITCHING, fastStitching.toString())
-            setProperty(PARALLEL_MIPMAPS, parallelMipmaps.toString())
-            setProperty(SKIP_LOADING_FADE, skipLoadingFade.toString())
+            setProperty(FAST_STITCHING, (fastStitching || FAST_STITCHING in onInFile).toString())
+            setProperty(PARALLEL_MIPMAPS, (parallelMipmaps || PARALLEL_MIPMAPS in onInFile).toString())
+            setProperty(BACKGROUND_FONTS, (backgroundFonts || BACKGROUND_FONTS in onInFile).toString())
+            setProperty(SKIP_LOADING_FADE, (skipLoadingFade || SKIP_LOADING_FADE in onInFile).toString())
         }
         try {
             Files.createDirectories(path.parent)
