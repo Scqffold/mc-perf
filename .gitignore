@@ -10,7 +10,10 @@ run/
 .idea/
 *.iml
 
-# Profiling output
+# Profiling output and log data
+captures/
+*.log
+*.log.gz
 *.jfr
 *.hprof
 

@@ -18,6 +18,8 @@ import java.util.Locale
  * - `/mcperf smooth-cleanup <true|false>`
  * - `/mcperf log start <label> [seconds]` and `/mcperf log stop`
  * - `/mcperf log fps <true|false>` and `/mcperf log memory <true|false>`
+ * - `/mcperf log reloads <true|false>`
+ * - `/mcperf stitching <true|false>`, `/mcperf mipmaps <true|false>` and `/mcperf skipfade <true|false>`
  */
 object McPerfCommand {
     private const val SPIKES_SHOWN = 5
@@ -34,9 +36,13 @@ object McPerfCommand {
                         ClientCommands.literal("log")
                             .then(startCommand())
                             .then(ClientCommands.literal("stop").executes(::stop))
-                            .then(option("fps", "FPS logging", " (applies to the next run)") { McPerfConfig.logFps = it })
-                            .then(option("memory", "Memory logging", " (applies to the next run)") { McPerfConfig.logMemory = it }),
-                    ),
+                            .then(option("fps", "FPS logging", "run") { McPerfConfig.logFps = it })
+                            .then(option("memory", "Memory logging", "run") { McPerfConfig.logMemory = it })
+                            .then(option("reloads", "Resource reload logging", "reload") { McPerfConfig.logReloads = it }),
+                    )
+                    .then(option("stitching", "Fast texture stitching", "reload") { McPerfConfig.fastStitching = it })
+                    .then(option("mipmaps", "Parallel mipmaps", "reload") { McPerfConfig.parallelMipmaps = it })
+                    .then(option("skipfade", "Skipping the loading fade", "reload") { McPerfConfig.skipLoadingFade = it }),
             )
         }
     }
@@ -97,7 +103,7 @@ object McPerfCommand {
     private fun option(
         name: String,
         label: String,
-        note: String = "",
+        appliesTo: String? = null,
         apply: (Boolean) -> Unit,
     ): LiteralArgumentBuilder<FabricClientCommandSource> =
         ClientCommands.literal(name).then(
@@ -105,6 +111,7 @@ object McPerfCommand {
                 val enabled = BoolArgumentType.getBool(context, "enabled")
                 apply(enabled)
                 McPerfConfig.save()
+                val note = if (appliesTo != null) " (applies to the next $appliesTo)" else ""
                 context.source.sendFeedback(Component.literal("$label: ${if (enabled) "ON" else "OFF"}$note"))
                 1
             },
