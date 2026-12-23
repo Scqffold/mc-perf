@@ -6,6 +6,9 @@
     "LoadingOverlayMixin",
     "MinecraftMixin",
     "ReloadableResourceManagerMixin",
+    "SodiumChunkStepsMixin",
+    "SodiumNativeBufferMixin",
+    "SodiumWorldRendererMixin",
     "SpriteLoaderMixin",
     "StitcherRegionMixin",
     "TitleScreenMixin"

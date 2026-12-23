@@ -10,6 +10,9 @@ import java.util.Properties
 object McPerfConfig {
     private const val LOG_FPS = "logFps"
     private const val LOG_MEMORY = "logMemory"
+    private const val FRAME_RECORDER = "frameRecorder"
+    private const val SMOOTH_CLEANUP = "smoothCleanup"
+    private const val LARGE_BUFFER_MAP = "largeBufferMap"
     private const val LOG_RELOADS = "logReloads"
     private const val FAST_STITCHING = "fastStitching"
     private const val PARALLEL_MIPMAPS = "parallelMipmaps"
@@ -19,6 +22,17 @@ object McPerfConfig {
 
     var logFps: Boolean = true
     var logMemory: Boolean = true
+
+    /** Records frame times and logs spikes. */
+    var frameRecorder: Boolean = true
+
+    /** Spreads the cleanup of old chunk buffers over several frames. */
+    var smoothCleanup: Boolean = true
+
+    /** Creates Sodium's map of tracked buffers at a size that rarely has to change. Read once, when Sodium creates it. */
+    @JvmField
+    @Volatile
+    var largeBufferMap: Boolean = false
 
     @Volatile
     var logReloads: Boolean = true
@@ -43,6 +57,9 @@ object McPerfConfig {
             val properties = Files.newBufferedReader(path).use { reader -> Properties().apply { load(reader) } }
             logFps = properties.flag(LOG_FPS)
             logMemory = properties.flag(LOG_MEMORY)
+            frameRecorder = properties.flag(FRAME_RECORDER)
+            smoothCleanup = properties.flag(SMOOTH_CLEANUP)
+            largeBufferMap = properties.flag(LARGE_BUFFER_MAP, default = false)
             logReloads = properties.flag(LOG_RELOADS)
             fastStitching = properties.flag(FAST_STITCHING)
             parallelMipmaps = properties.flag(PARALLEL_MIPMAPS)
@@ -58,6 +75,9 @@ object McPerfConfig {
         val properties = Properties().apply {
             setProperty(LOG_FPS, logFps.toString())
             setProperty(LOG_MEMORY, logMemory.toString())
+            setProperty(FRAME_RECORDER, frameRecorder.toString())
+            setProperty(SMOOTH_CLEANUP, smoothCleanup.toString())
+            setProperty(LARGE_BUFFER_MAP, largeBufferMap.toString())
             setProperty(LOG_RELOADS, logReloads.toString())
             setProperty(FAST_STITCHING, fastStitching.toString())
             setProperty(PARALLEL_MIPMAPS, parallelMipmaps.toString())
@@ -71,5 +91,6 @@ object McPerfConfig {
         }
     }
 
-    private fun Properties.flag(key: String): Boolean = getProperty(key)?.toBooleanStrictOrNull() ?: true
+    private fun Properties.flag(key: String, default: Boolean = true): Boolean =
+        getProperty(key)?.toBooleanStrictOrNull() ?: default
 }
