@@ -5,6 +5,7 @@
   "client": [
     "MinecraftMixin",
     "SodiumChunkStepsMixin",
+    "SodiumNativeBufferMixin",
     "SodiumWorldRendererMixin"
   ],
   "injectors": {

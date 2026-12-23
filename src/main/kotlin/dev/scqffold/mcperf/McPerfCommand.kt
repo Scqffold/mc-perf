@@ -15,6 +15,7 @@ import java.util.Locale
 
 /**
  * - `/mcperf` shows recent frame times and spikes, and `/mcperf reset` starts over
+ * - `/mcperf smooth-cleanup <true|false>`
  * - `/mcperf log start <label> [seconds]` and `/mcperf log stop`
  * - `/mcperf log fps <true|false>` and `/mcperf log memory <true|false>`
  */
@@ -28,12 +29,13 @@ object McPerfCommand {
                 ClientCommands.literal(McPerf.MOD_ID)
                     .executes { showReport(it, recorder) }
                     .then(ClientCommands.literal("reset").executes { reset(it, recorder) })
+                    .then(option("smooth-cleanup", "Smooth buffer cleanup") { McPerfConfig.smoothCleanup = it })
                     .then(
                         ClientCommands.literal("log")
                             .then(startCommand())
                             .then(ClientCommands.literal("stop").executes(::stop))
-                            .then(option("fps", "FPS logging") { McPerfConfig.logFps = it })
-                            .then(option("memory", "Memory logging") { McPerfConfig.logMemory = it }),
+                            .then(option("fps", "FPS logging", " (applies to the next run)") { McPerfConfig.logFps = it })
+                            .then(option("memory", "Memory logging", " (applies to the next run)") { McPerfConfig.logMemory = it }),
                     ),
             )
         }
@@ -95,6 +97,7 @@ object McPerfCommand {
     private fun option(
         name: String,
         label: String,
+        note: String = "",
         apply: (Boolean) -> Unit,
     ): LiteralArgumentBuilder<FabricClientCommandSource> =
         ClientCommands.literal(name).then(
@@ -102,7 +105,7 @@ object McPerfCommand {
                 val enabled = BoolArgumentType.getBool(context, "enabled")
                 apply(enabled)
                 McPerfConfig.save()
-                context.source.sendFeedback(Component.literal("$label: ${if (enabled) "ON" else "OFF"} (applies to the next run)"))
+                context.source.sendFeedback(Component.literal("$label: ${if (enabled) "ON" else "OFF"}$note"))
                 1
             },
         )

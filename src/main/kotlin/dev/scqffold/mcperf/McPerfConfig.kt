@@ -10,11 +10,15 @@ import java.util.Properties
 object McPerfConfig {
     private const val LOG_FPS = "logFps"
     private const val LOG_MEMORY = "logMemory"
+    private const val SMOOTH_CLEANUP = "smoothCleanup"
 
     private val path: Path = FabricLoader.getInstance().configDir.resolve("${McPerf.MOD_ID}.properties")
 
     var logFps: Boolean = true
     var logMemory: Boolean = true
+
+    /** Spreads the cleanup of old chunk buffers over several frames. */
+    var smoothCleanup: Boolean = true
 
     fun load() {
         if (!Files.exists(path)) return
@@ -22,6 +26,7 @@ object McPerfConfig {
             val properties = Files.newBufferedReader(path).use { reader -> Properties().apply { load(reader) } }
             logFps = properties.flag(LOG_FPS)
             logMemory = properties.flag(LOG_MEMORY)
+            smoothCleanup = properties.flag(SMOOTH_CLEANUP)
         } catch (e: IOException) {
             McPerf.LOGGER.warn("Could not read {}", path, e)
         } catch (e: IllegalArgumentException) {
@@ -33,6 +38,7 @@ object McPerfConfig {
         val properties = Properties().apply {
             setProperty(LOG_FPS, logFps.toString())
             setProperty(LOG_MEMORY, logMemory.toString())
+            setProperty(SMOOTH_CLEANUP, smoothCleanup.toString())
         }
         try {
             Files.createDirectories(path.parent)

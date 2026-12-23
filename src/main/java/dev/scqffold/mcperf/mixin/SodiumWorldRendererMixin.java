@@ -14,6 +14,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer", remap = false)
 abstract class SodiumWorldRendererMixin {
     @Unique
+    private static final String RECLAIM = "Lnet/caffeinemc/mods/sodium/client/util/NativeBuffer;reclaim(Z)V";
+
+    @Unique
     private Phase mcperf$outerPhase = Phase.OTHER;
 
     @Inject(method = "setupTerrain", at = @At("HEAD"), require = 0)
@@ -24,5 +27,16 @@ abstract class SodiumWorldRendererMixin {
     @Inject(method = "setupTerrain", at = @At("RETURN"), require = 0)
     private void mcperf$afterChunks(CallbackInfo ci) {
         McPerf.enterPhase(mcperf$outerPhase);
+    }
+
+    // Reclaiming can also happen on other threads, but only this call belongs to a frame.
+    @Inject(method = "setupTerrain", at = @At(value = "INVOKE", target = RECLAIM), require = 0)
+    private void mcperf$beforeOldBuffers(CallbackInfo ci) {
+        McPerf.enterPhase(Phase.CHUNK_OLD_BUFFERS);
+    }
+
+    @Inject(method = "setupTerrain", at = @At(value = "INVOKE", target = RECLAIM, shift = At.Shift.AFTER), require = 0)
+    private void mcperf$afterOldBuffers(CallbackInfo ci) {
+        McPerf.enterPhase(Phase.CHUNKS);
     }
 }

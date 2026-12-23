@@ -16,6 +16,17 @@ enum class Phase(val label: String, val parent: Phase? = null) {
     /** Sodium scheduling and uploading chunk meshes. Without Sodium, chunk work counts towards other phases. */
     CHUNKS("chunks"),
 
+    /** Sodium no longer tracking buffers that the garbage collector found. See [BufferCleanup]. */
+    CHUNK_OLD_BUFFERS("old buffers", CHUNKS),
+
+    /** Adding and removing chunks as they enter and leave the loaded area. */
+    CHUNK_LOADING("chunk loading", CHUNKS),
+    CHUNK_FRAME_SETUP("frame setup", CHUNKS),
+
+    /** Finding translucent blocks that need sorting again after the camera moved. */
+    CHUNK_SORTING("sorting", CHUNKS),
+    CHUNK_ANIMATIONS("animations", CHUNKS),
+
     /** Finding the chunk sections in view, including any wait for Sodium's culling thread. */
     CHUNK_CULLING("culling", CHUNKS),
     CHUNK_SCHEDULING("scheduling", CHUNKS),

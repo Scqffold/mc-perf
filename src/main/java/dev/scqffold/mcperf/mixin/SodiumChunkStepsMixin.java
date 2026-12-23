@@ -18,6 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Pseudo
 @Mixin(targets = {
+    "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer",
+    "net.caffeinemc.mods.sodium.client.render.chunk.UniformBufferManager",
     "net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager",
     "net.caffeinemc.mods.sodium.client.render.chunk.compile.executor.ChunkJobCollector",
     "net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegionManager",
@@ -27,6 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 }, remap = false)
 abstract class SodiumChunkStepsMixin {
     @Inject(method = {
+        "processChunkEvents", "prepareFrame", "processGFNIMovement", "prepareRender", "tickVisibleRenders",
         "prepareRenderTrees", "finalizeRenderLists", "cleanupAndFlip", "updateChunks", "processChunkBuilds",
         "awaitCompletion", "uploadResults", "handleResizeUploads",
     }, at = @At("HEAD"), require = 0)
@@ -35,6 +38,7 @@ abstract class SodiumChunkStepsMixin {
     }
 
     @Inject(method = {
+        "processChunkEvents", "prepareFrame", "processGFNIMovement", "prepareRender", "tickVisibleRenders",
         "prepareRenderTrees", "finalizeRenderLists", "cleanupAndFlip", "updateChunks", "processChunkBuilds",
         "awaitCompletion", "uploadResults", "handleResizeUploads",
     }, at = @At("RETURN"), require = 0)
@@ -55,6 +59,10 @@ abstract class SodiumChunkStepsMixin {
     @Unique
     private static Phase mcperf$phaseOf(String method) {
         return switch (method) {
+            case "processChunkEvents" -> Phase.CHUNK_LOADING;
+            case "prepareFrame", "prepareRender" -> Phase.CHUNK_FRAME_SETUP;
+            case "processGFNIMovement" -> Phase.CHUNK_SORTING;
+            case "tickVisibleRenders" -> Phase.CHUNK_ANIMATIONS;
             case "prepareRenderTrees", "finalizeRenderLists" -> Phase.CHUNK_CULLING;
             case "cleanupAndFlip" -> Phase.CHUNK_CLEANUP;
             case "updateChunks" -> Phase.CHUNK_SCHEDULING;
