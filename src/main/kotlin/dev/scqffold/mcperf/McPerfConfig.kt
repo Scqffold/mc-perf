@@ -12,6 +12,7 @@ object McPerfConfig {
     private const val LOG_MEMORY = "logMemory"
     private const val LOG_RELOADS = "logReloads"
     private const val FAST_STITCHING = "fastStitching"
+    private const val PARALLEL_MIPMAPS = "parallelMipmaps"
     private const val SKIP_LOADING_FADE = "skipLoadingFade"
 
     private val path: Path = FabricLoader.getInstance().configDir.resolve("${McPerf.MOD_ID}.properties")
@@ -27,6 +28,11 @@ object McPerfConfig {
     @Volatile
     var fastStitching: Boolean = true
 
+    /** Generate the mipmaps of an atlas on several threads. Read by resource loading threads. */
+    @JvmField
+    @Volatile
+    var parallelMipmaps: Boolean = true
+
     /** Show the game as soon as loading is done, without the loading and title screen fades. */
     @JvmField
     var skipLoadingFade: Boolean = true
@@ -39,6 +45,7 @@ object McPerfConfig {
             logMemory = properties.flag(LOG_MEMORY)
             logReloads = properties.flag(LOG_RELOADS)
             fastStitching = properties.flag(FAST_STITCHING)
+            parallelMipmaps = properties.flag(PARALLEL_MIPMAPS)
             skipLoadingFade = properties.flag(SKIP_LOADING_FADE)
         } catch (e: IOException) {
             McPerf.LOGGER.warn("Could not read {}", path, e)
@@ -53,6 +60,7 @@ object McPerfConfig {
             setProperty(LOG_MEMORY, logMemory.toString())
             setProperty(LOG_RELOADS, logReloads.toString())
             setProperty(FAST_STITCHING, fastStitching.toString())
+            setProperty(PARALLEL_MIPMAPS, parallelMipmaps.toString())
             setProperty(SKIP_LOADING_FADE, skipLoadingFade.toString())
         }
         try {

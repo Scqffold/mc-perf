@@ -16,7 +16,7 @@ import java.io.IOException
  * - `/mcperf log start <label> [seconds]` and `/mcperf log stop`
  * - `/mcperf log fps <true|false>` and `/mcperf log memory <true|false>`
  * - `/mcperf log reloads <true|false>`
- * - `/mcperf stitching <true|false>` and `/mcperf skipfade <true|false>`
+ * - `/mcperf stitching <true|false>`, `/mcperf mipmaps <true|false>` and `/mcperf skipfade <true|false>`
  */
 object McPerfCommand {
     fun register() {
@@ -32,6 +32,7 @@ object McPerfCommand {
                             .then(option("reloads", "Resource reload logging", "reload") { McPerfConfig.logReloads = it }),
                     )
                     .then(option("stitching", "Fast texture stitching", "reload") { McPerfConfig.fastStitching = it })
+                    .then(option("mipmaps", "Parallel mipmaps", "reload") { McPerfConfig.parallelMipmaps = it })
                     .then(option("skipfade", "Skipping the loading fade", "reload") { McPerfConfig.skipLoadingFade = it }),
             )
         }
