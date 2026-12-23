@@ -2,6 +2,7 @@ package dev.scqffold.mcperf.mixin;
 
 import dev.scqffold.mcperf.McPerf;
 import dev.scqffold.mcperf.Phase;
+import dev.scqffold.mcperf.log.PerfLogger;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -61,7 +62,8 @@ abstract class MinecraftMixin {
     }
 
     @Inject(method = "renderFrame", at = @At("RETURN"))
-    private void mcperf$afterFrame(CallbackInfo ci) {
+    private void mcperf$endFrame(CallbackInfo ci) {
         McPerf.enterPhase(Phase.OTHER);
+        PerfLogger.endFrame();
     }
 }

@@ -1,8 +1,9 @@
 package dev.scqffold.mcperf
 
 import com.mojang.blaze3d.platform.FramerateLimitTracker.FramerateThrottleReason
+import dev.scqffold.mcperf.log.PerfLogger
 import net.fabricmc.api.ClientModInitializer
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.minecraft.client.Minecraft
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -15,9 +16,9 @@ object McPerf : ClientModInitializer {
     private val recorder = FrameRecorder(GcPauses::totalMillis)
 
     override fun onInitializeClient() {
-        ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
-            McPerfCommand.register(dispatcher, recorder)
-        }
+        McPerfConfig.load()
+        McPerfCommand.register(recorder)
+        ClientLifecycleEvents.CLIENT_STOPPING.register { PerfLogger.stop() }
         LOGGER.info("MC Perf initialized")
     }
 
