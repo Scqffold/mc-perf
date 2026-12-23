@@ -31,7 +31,7 @@ Each spike is split into the parts of the frame that took the time, such as `gam
 
 Recording stops while the game is paused, minimized or throttled for inactivity.
 
-Sodium cleans up its old chunk buffers after a garbage collection, and a full collection can leave so many that the game freezes for a moment. MC Perf spreads that cleanup over several frames. The log says how many buffers each large cleanup covered.
+Sodium cleans up its old chunk buffers after a garbage collection, and a full collection can leave so many that the game freezes for a moment. MC Perf spreads that cleanup over several frames and keeps Sodium from resizing its list of buffers along the way. The log says how many buffers each large cleanup covered.
 
 ## License
 
