@@ -26,7 +26,7 @@ MC Perf records frame times while you play and logs any frame that takes much lo
 - `/mcperf` shows recent frame times and the latest spikes, including garbage collection pauses.
 - `/mcperf reset` clears the recording.
 
-Each spike is split into the parts of the frame that took the time, such as `game tick`, `chunks` or `render`. `chunks` needs Sodium; without it, chunk work counts towards the other parts. A garbage collection pause is included in whichever part it interrupted.
+Each spike is split into the parts of the frame that took the time, such as `game tick`, `chunks` or `render`. `chunks` needs Sodium; without it, chunk work counts towards the other parts. With Sodium, `chunks` is followed by the steps inside it, such as `chunks 46.5 [buffer move 40.0, upload 4.0]`. A garbage collection pause is included in whichever part it interrupted.
 
 Recording stops while the game is paused, minimized or throttled for inactivity.
 

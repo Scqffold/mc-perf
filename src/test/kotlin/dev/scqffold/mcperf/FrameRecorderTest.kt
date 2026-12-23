@@ -134,4 +134,22 @@ class FrameRecorderTest {
             McPerfCommand.report(recorder, now + 3_000_000_000),
         )
     }
+
+    @Test
+    fun `describes the steps inside a phase and counts them towards it`() {
+        warmUp()
+        val start = now
+        recorder.enterPhase(Phase.CHUNKS, start)
+        val chunks = recorder.enterPhase(Phase.CHUNK_UPLOAD, start + 2_000_000)
+        val upload = recorder.enterPhase(Phase.CHUNK_BUFFER_MOVE, start + 5_000_000)
+        recorder.enterPhase(upload, start + 45_000_000)
+        recorder.enterPhase(chunks, start + 46_000_000)
+        recorder.enterPhase(Phase.RENDER, start + 46_500_000)
+        val spike = assertNotNull(frame(50))
+        assertEquals(
+            "50.0 ms (usually 10.0 ms): chunks 46.5 [buffer move 40.0, upload 4.0], render 3.5",
+            McPerfCommand.describe(spike),
+        )
+        assertEquals("Time in spikes: chunks 93%, render 7%", McPerfCommand.report(recorder, now)[3])
+    }
 }

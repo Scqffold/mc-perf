@@ -125,22 +125,36 @@ object McPerfCommand {
 
     fun describe(spike: Spike): String {
         val gc = if (spike.gcMillis > 0) ", GC paused ${spike.gcMillis} ms" else ""
-        val phases = spike.phaseNanos.entries
+        val phases = byParent(spike.phaseNanos)
             .filter { it.value >= PHASE_SHOWN_NANOS }
-            .sortedByDescending { it.value }
-            .joinToString { "${it.key.label} ${tenths(it.value)}" }
+            .joinToString { "${it.key.label} ${tenths(it.value)}${steps(it.key, spike)}" }
         return "${millis(spike.durationNanos)} (usually ${millis(spike.baselineNanos)}$gc): $phases"
     }
 
+    /** Names the steps that took the time in [parent], such as ` [upload 4.2, buffer move 1.3]`. */
+    private fun steps(parent: Phase, spike: Spike): String = spike.phaseNanos.entries
+        .filter { it.key.parent == parent && it.value >= PHASE_SHOWN_NANOS }
+        .sortedByDescending { it.value }
+        .joinToString(prefix = " [", postfix = "]") { "${it.key.label} ${tenths(it.value)}" }
+        .takeIf { it != " []" }
+        .orEmpty()
+
+    /** Counts each step towards its parent. Longest first. */
+    private fun byParent(phaseNanos: Map<Phase, Long>): List<Map.Entry<Phase, Long>> =
+        phaseNanos.entries
+            .groupingBy { it.key.parent ?: it.key }
+            .fold(0L) { total, entry -> total + entry.value }
+            .entries
+            .sortedByDescending { it.value }
+
     /** Leaves out the FPS limit, which is idle time. */
     private fun spikeShares(summary: FrameSummary): String? {
-        val busy = summary.spikePhaseNanos.filterKeys { it != Phase.FPS_LIMIT }
-        val total = busy.values.sum()
+        val busy = byParent(summary.spikePhaseNanos).filter { it.key != Phase.FPS_LIMIT }
+        val total = busy.sumOf { it.value }
         if (total == 0L) return null
-        return busy.entries
+        return busy
             .map { it.key.label to it.value * 100 / total }
             .filter { it.second > 0 }
-            .sortedByDescending { it.second }
             .joinToString { "${it.first} ${it.second}%" }
     }
 
