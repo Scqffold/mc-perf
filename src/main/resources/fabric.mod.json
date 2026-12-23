@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "mcperf",
+  "version": "${version}",
+  "name": "MC Perf",
+  "description": "Client-side performance profiling and optimization for Minecraft.",
+  "authors": [
+    "Scqffold"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Scqffold/mc-perf",
+    "sources": "https://github.com/Scqffold/mc-perf",
+    "issues": "https://github.com/Scqffold/mc-perf/issues"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      {
+        "adapter": "kotlin",
+        "value": "dev.scqffold.mcperf.McPerf"
+      }
+    ]
+  },
+  "mixins": [
+    {
+      "config": "mcperf.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=1.14.4+kotlin.2.5.0"
+  }
+}

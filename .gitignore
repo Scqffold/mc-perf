@@ -1,0 +1,22 @@
+# Gradle / Kotlin
+build/
+.gradle/
+.kotlin/
+
+# Dev runtime
+run/
+
+# IDE
+.idea/
+*.iml
+
+# Profiling output
+*.jfr
+*.hprof
+
+# Native build output
+native/target/
+
+# Decompiled / generated Minecraft sources
+*-sources.jar
+decompiled/
