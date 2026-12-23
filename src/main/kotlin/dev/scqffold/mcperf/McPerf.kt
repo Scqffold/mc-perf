@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.minecraft.client.Minecraft
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import java.util.Locale
 import java.util.function.Supplier
 
 object McPerf : ClientModInitializer {
@@ -17,8 +18,15 @@ object McPerf : ClientModInitializer {
 
     private val recorder = FrameRecorder(GcPauses::totalMillis)
 
-    private val bufferCleanup = BufferCleanup(BUFFERS_PER_FRAME) { buffers, frames ->
-        LOGGER.info("Cleaned up {} old chunk buffers over {} frame(s)", buffers, frames)
+    private val bufferCleanup = BufferCleanup(BUFFERS_PER_FRAME) { buffers, frames, longestNanos ->
+        if (McPerfConfig.frameRecorder) {
+            LOGGER.info(
+                "Cleaned up {} old chunk buffers over {} frame(s), longest {} ms",
+                buffers,
+                frames,
+                "%.2f".format(Locale.ROOT, longestNanos / 1e6),
+            )
+        }
     }
 
     override fun onInitializeClient() {
@@ -32,7 +40,8 @@ object McPerf : ClientModInitializer {
     @JvmStatic
     fun onFrameStart(minecraft: Minecraft) {
         // Menus, pauses and idle throttling change the frame rate on purpose.
-        val measuring = minecraft.level != null &&
+        val measuring = McPerfConfig.frameRecorder &&
+            minecraft.level != null &&
             !minecraft.isPaused &&
             minecraft.framerateLimitTracker.throttleReason == FramerateThrottleReason.NONE
         if (!measuring) {

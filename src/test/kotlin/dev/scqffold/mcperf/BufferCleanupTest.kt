@@ -6,7 +6,12 @@ import kotlin.test.assertEquals
 class BufferCleanupTest {
     private val queue = ArrayDeque<Int>()
     private val large = mutableListOf<Pair<Int, Int>>()
-    private val cleanup = BufferCleanup(perFrame = 10) { entries, frames -> large += entries to frames }
+    private val longest = mutableListOf<Long>()
+    private var now = 0L
+    private val cleanup = BufferCleanup(perFrame = 10, nanoTime = { now }) { entries, frames, longestNanos ->
+        large += entries to frames
+        longest += longestNanos
+    }
 
     private fun add(count: Int) = repeat(count) { queue += it }
 
@@ -46,5 +51,18 @@ class BufferCleanupTest {
         assertEquals(10, frame())
         assertEquals(15, frame(spread = false))
         assertEquals(listOf(25 to 2), large)
+    }
+
+    @Test
+    fun `reports the longest frame of each cleanup`() {
+        fun timedFrame(nanosPerEntry: Long) {
+            while (cleanup.next(spread = true) { queue.removeFirstOrNull() } != null) now += nanosPerEntry
+            now += 1_000
+        }
+        add(25)
+        listOf(1L, 3L, 2L).forEach(::timedFrame)
+        add(15)
+        listOf(1L, 1L).forEach(::timedFrame)
+        assertEquals(listOf(30L, 10L), longest)
     }
 }

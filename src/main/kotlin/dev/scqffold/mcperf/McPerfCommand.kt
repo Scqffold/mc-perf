@@ -15,7 +15,9 @@ import java.util.Locale
 
 /**
  * - `/mcperf` shows recent frame times and spikes, and `/mcperf reset` starts over
+ * - `/mcperf recorder <true|false>`
  * - `/mcperf smooth-cleanup <true|false>`
+ * - `/mcperf large-buffer-map <true|false>`
  * - `/mcperf log start <label> [seconds]` and `/mcperf log stop`
  * - `/mcperf log fps <true|false>` and `/mcperf log memory <true|false>`
  * - `/mcperf log reloads <true|false>`
@@ -31,7 +33,9 @@ object McPerfCommand {
                 ClientCommands.literal(McPerf.MOD_ID)
                     .executes { showReport(it, recorder) }
                     .then(ClientCommands.literal("reset").executes { reset(it, recorder) })
+                    .then(option("recorder", "Frame-time recorder") { McPerfConfig.frameRecorder = it })
                     .then(option("smooth-cleanup", "Smooth buffer cleanup") { McPerfConfig.smoothCleanup = it })
+                    .then(option("large-buffer-map", "Large buffer map", "restart") { McPerfConfig.largeBufferMap = it })
                     .then(
                         ClientCommands.literal("log")
                             .then(startCommand())
@@ -48,6 +52,10 @@ object McPerfCommand {
     }
 
     private fun showReport(context: CommandContext<FabricClientCommandSource>, recorder: FrameRecorder): Int {
+        if (!McPerfConfig.frameRecorder) {
+            context.source.sendFeedback(Component.literal("MC Perf: the recorder is off. Turn it on with /mcperf recorder true"))
+            return 1
+        }
         report(recorder, System.nanoTime()).forEach { context.source.sendFeedback(Component.literal(it)) }
         return 1
     }
