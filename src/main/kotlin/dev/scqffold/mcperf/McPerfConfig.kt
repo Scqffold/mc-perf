@@ -12,6 +12,7 @@ object McPerfConfig {
     private const val LOG_MEMORY = "logMemory"
     private const val LOG_RELOADS = "logReloads"
     private const val FAST_STITCHING = "fastStitching"
+    private const val SKIP_LOADING_FADE = "skipLoadingFade"
 
     private val path: Path = FabricLoader.getInstance().configDir.resolve("${McPerf.MOD_ID}.properties")
 
@@ -26,6 +27,10 @@ object McPerfConfig {
     @Volatile
     var fastStitching: Boolean = true
 
+    /** Show the game as soon as loading is done, without the loading and title screen fades. */
+    @JvmField
+    var skipLoadingFade: Boolean = true
+
     fun load() {
         if (!Files.exists(path)) return
         try {
@@ -34,6 +39,7 @@ object McPerfConfig {
             logMemory = properties.flag(LOG_MEMORY)
             logReloads = properties.flag(LOG_RELOADS)
             fastStitching = properties.flag(FAST_STITCHING)
+            skipLoadingFade = properties.flag(SKIP_LOADING_FADE)
         } catch (e: IOException) {
             McPerf.LOGGER.warn("Could not read {}", path, e)
         } catch (e: IllegalArgumentException) {
@@ -47,6 +53,7 @@ object McPerfConfig {
             setProperty(LOG_MEMORY, logMemory.toString())
             setProperty(LOG_RELOADS, logReloads.toString())
             setProperty(FAST_STITCHING, fastStitching.toString())
+            setProperty(SKIP_LOADING_FADE, skipLoadingFade.toString())
         }
         try {
             Files.createDirectories(path.parent)
